@@ -1,0 +1,14 @@
+{
+  "id": "relatorio",
+  "name": "Relatório da biblioteca",
+  "version": "0.1.0",
+  "description": "Resume a biblioteca: quantos torrents existem, o que está ativo, o que está parado e quanto já passou pelo disco.",
+  "author": "SweetTorrent",
+  "ui": "ui/index.html",
+  "permissions": [
+    "torrents:read",
+    "storage",
+    "notifications",
+    "ui:contribute"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "ip-guardian",
+  "name": "IP Guardian",
+  "version": "0.3.0",
+  "description": "Escolhe o adaptador ou túnel (ex.: Cloudflare WARP) ao qual o motor deve se amarrar, com kill-switch e automação. Toda a interface do IP Guardian mora aqui.",
+  "author": "SweetTorrent",
+  "ui": "ui/index.html",
+  "permissions": [
+    "network:guard",
+    "torrents:read",
+    "storage",
+    "ui:contribute"
+  ]
+}

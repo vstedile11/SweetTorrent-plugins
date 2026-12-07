@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang='pt-BR'>
+<head>
+  <meta charset='utf-8'>
+  <title>IP Guardian</title>
+  <link rel='stylesheet' href='style.css'>
+</head>
+<body>
+  <header class='top'>
+    <span id='badge' class='badge' data-tone='off' aria-hidden='true'>
+      <svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>
+        <path d='M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z'/>
+        <path d='M9 12l2 2 4-4'/>
+      </svg>
+    </span>
+    <div class='title'>
+      <b id='stateTitle'>IP Guardian</b>
+      <span id='stateSub'>carregando…</span>
+    </div>
+    <button id='power' class='switch' type='button' role='switch' aria-checked='false' aria-label='Ligar ou desligar a guarda'>
+      <span></span>
+    </button>
+  </header>
+
+  <main class='main'>
+    <div id='notice' class='notice' hidden></div>
+
+    <section>
+      <div class='sec-title'>
+        Interface protegida
+        <button id='refresh' class='link' type='button'>atualizar</button>
+      </div>
+      <div id='ifaces' class='chips'></div>
+      <p id='ifaceHint' class='hint'></p>
+    </section>
+
+    <section>
+      <div class='sec-title'>Modo</div>
+      <label class='opt'>
+        <input type='radio' name='mode' value='strict'>
+        <span><b>Estrito</b><i>Só funciona na interface escolhida. Se ela cair, tudo é pausado na hora.</i></span>
+      </label>
+      <label class='opt'>
+        <input type='radio' name='mode' value='alert'>
+        <span><b>Alerta</b><i>Deixa seguir pela rota padrão, mas avisa quando a interface some.</i></span>
+      </label>
+    </section>
+
+    <section>
+      <div class='sec-title'>Enquanto ativa, desligar</div>
+      <label class='check'><input type='checkbox' id='disableUpnp'> Mapeamento UPnP / NAT-PMP no roteador</label>
+      <label class='check'><input type='checkbox' id='disableLsd'> Descoberta local de peers (LSD)</label>
+      <label class='check'><input type='checkbox' id='disableDht'> DHT (peers fora dos trackers)</label>
+    </section>
+
+    <section>
+      <div class='sec-title'>Automação</div>
+      <label class='check'><input type='checkbox' id='autoOn'> Ligar quando um download começar</label>
+      <label class='check'><input type='checkbox' id='autoOff'> Desligar quando a biblioteca ficar ociosa</label>
+      <p class='hint'>A automação nunca desliga a guarda com o túnel fora do ar: isso retomaria downloads pela rede comum.</p>
+    </section>
+
+    <section>
+      <div class='sec-title'>Eventos</div>
+      <ul id='events' class='events'></ul>
+    </section>
+  </main>
+
+  <script src='main.js'></script>
+</body>
+</html>

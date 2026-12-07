@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "generated": "2026-12-07T20:10:59.492Z",
+  "plugins": [
+    {
+      "id": "ip-guardian",
+      "name": "IP Guardian",
+      "version": "0.3.0",
+      "description": "Escolhe o adaptador ou túnel (ex.: Cloudflare WARP) ao qual o motor deve se amarrar, com kill-switch e automação. Toda a interface do IP Guardian mora aqui.",
+      "author": "SweetTorrent",
+      "permissions": [
+        "network:guard",
+        "torrents:read",
+        "storage",
+        "ui:contribute"
+      ],
+      "dir": "plugins/ip-guardian",
+      "files": [
+        "plugin.json",
+        "ui/index.html",
+        "ui/main.js",
+        "ui/style.css"
+      ]
+    },
+    {
+      "id": "relatorio",
+      "name": "Relatório da biblioteca",
+      "version": "0.1.0",
+      "description": "Resume a biblioteca: quantos torrents existem, o que está ativo, o que está parado e quanto já passou pelo disco.",
+      "author": "SweetTorrent",
+      "permissions": [
+        "torrents:read",
+        "storage",
+        "notifications",
+        "ui:contribute"
+      ],
+      "dir": "plugins/relatorio",
+      "files": [
+        "plugin.json",
+        "ui/index.html",
+        "ui/main.js",
+        "ui/style.css"
+      ]
+    }
+  ]
+}
