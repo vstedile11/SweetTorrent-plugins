@@ -6,24 +6,25 @@
   <link rel='stylesheet' href='style.css'>
 </head>
 <body>
-  <header class='top'>
-    <span id='badge' class='badge' data-tone='off' aria-hidden='true'>
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/>
-        <path d="M9 12l2 2 4-4"/>
-      </svg>
-    </span>
-    <div class='title'>
-      <b id='stateTitle'>IP Guardian</b>
-      <span id='stateSub'>…</span>
-    </div>
-    <button id='power' class='switch' type='button' role='switch' aria-checked='false'>
-      <span></span>
-    </button>
-  </header>
-
   <main class='main'>
     <div id='notice' class='notice' hidden></div>
+
+    <!-- herói: o escudo É o botão de energia (referência uBlock/Cloudflare) -->
+    <section class='hero'>
+      <button id='power' class='medal' type='button' data-tone='off' aria-pressed='false'>
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </button>
+      <div id='stateTitle' class='h-title'>IP Guardian</div>
+      <div id='stateSub' class='h-sub'>…</div>
+      <div class='stats'>
+        <div class='stat'><b id='statActive'>—</b><span data-s='statActiveL'></span></div>
+        <div class='stat'><b id='statPaused'>—</b><span data-s='statPausedL'></span></div>
+        <div class='stat'><b id='statIp' class='mono'>—</b><span data-s='statIpL'></span></div>
+      </div>
+    </section>
 
     <section>
       <div class='sec-title'>
@@ -35,7 +36,7 @@
           <span class='dot'></span>
           <span id='ifName' class='t-name'>—</span>
           <span id='ifIp' class='t-ip'></span>
-          <svg class='chev' viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>
+          <svg class='chev' viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div id='ifMenu' class='ifmenu' role='listbox' hidden></div>
       </div>
@@ -44,33 +45,37 @@
 
     <section>
       <div class='sec-title'><span data-s='modeSection'></span></div>
-      <label class='opt'>
-        <input type='radio' name='mode' value='strict'>
-        <span><b data-s='strictTitle'></b><i data-s='strictHint'></i></span>
-      </label>
-      <label class='opt'>
-        <input type='radio' name='mode' value='alert'>
-        <span><b data-s='alertTitle'></b><i data-s='alertHint'></i></span>
-      </label>
+      <div class='seg' role='radiogroup' aria-label='Mode'>
+        <button id='modeStrict' class='segb' type='button' role='radio' data-s='strictTitle'></button>
+        <button id='modeAlert' class='segb' type='button' role='radio' data-s='alertTitle'></button>
+      </div>
+      <p id='modeHint' class='hint'></p>
     </section>
 
     <section>
       <div class='sec-title'><span data-s='resSection'></span></div>
-      <label class='check'><input type='checkbox' id='disableUpnp'><span data-s='resUpnp'></span></label>
-      <label class='check'><input type='checkbox' id='disableLsd'><span data-s='resLsd'></span></label>
-      <label class='check'><input type='checkbox' id='disableDht'><span data-s='resDht'></span></label>
+      <div class='chips'>
+        <button id='disableUpnp' class='chip' type='button' aria-pressed='false' data-s='chipUpnp'></button>
+        <button id='disableLsd' class='chip' type='button' aria-pressed='false' data-s='chipLsd'></button>
+        <button id='disableDht' class='chip' type='button' aria-pressed='false' data-s='chipDht'></button>
+      </div>
     </section>
 
     <section>
       <div class='sec-title'><span data-s='autoSection'></span></div>
-      <label class='check'><input type='checkbox' id='autoOn'><span data-s='autoOn'></span></label>
-      <label class='check'><input type='checkbox' id='autoOff'><span data-s='autoOff'></span></label>
+      <div class='chips'>
+        <button id='autoOn' class='chip' type='button' aria-pressed='false' data-s='autoOn'></button>
+        <button id='autoOff' class='chip' type='button' aria-pressed='false' data-s='autoOff'></button>
+      </div>
       <p class='hint' data-s='autoHint'></p>
     </section>
 
     <section>
-      <div class='sec-title'><span data-s='evSection'></span></div>
-      <ul id='events' class='events'></ul>
+      <div class='sec-title'>
+        <span data-s='evSection'></span>
+        <button id='evMore' class='link' type='button'></button>
+      </div>
+      <ul id='events' class='events collapsed'></ul>
     </section>
   </main>
 

@@ -19,10 +19,20 @@ const S = {
     resLsd: 'Local peer discovery (LSD)',
     resDht: 'DHT (peers outside trackers)',
     autoSection: 'Automation',
-    autoOn: 'Turn on when a download starts',
-    autoOff: 'Turn off when the library goes idle',
+    autoOn: 'On when downloading',
+    autoOff: 'Off when idle',
     autoHint: 'Automation never turns the guard off while the tunnel is down: that would resume downloads on the common network.',
     evSection: 'Events',
+    showAll: 'show all',
+    showLess: 'show less',
+    statActiveL: 'Active',
+    statPausedL: 'Paused',
+    statIpL: 'Tunnel IP',
+    chipUpnp: 'UPnP / NAT-PMP',
+    chipLsd: 'LSD',
+    chipDht: 'DHT',
+    powerOn: 'Turn the guard on',
+    powerOff: 'Turn the guard off',
     evEmpty: 'none yet',
     noIfaces: 'no interface with IPv4',
     ifPlaceholder: 'Select the interface',
@@ -63,10 +73,20 @@ const S = {
     resLsd: 'Descoberta local de peers (LSD)',
     resDht: 'DHT (peers fora dos trackers)',
     autoSection: 'Automação',
-    autoOn: 'Ligar quando um download começar',
-    autoOff: 'Desligar quando a biblioteca ficar ociosa',
+    autoOn: 'Ligar ao baixar',
+    autoOff: 'Desligar ao ociosar',
     autoHint: 'A automação nunca desliga a guarda com o túnel fora do ar: isso retomaria downloads pela rede comum.',
     evSection: 'Eventos',
+    showAll: 'ver todos',
+    showLess: 'ver menos',
+    statActiveL: 'Ativos',
+    statPausedL: 'Pausados',
+    statIpL: 'IP do túnel',
+    chipUpnp: 'UPnP / NAT-PMP',
+    chipLsd: 'LSD',
+    chipDht: 'DHT',
+    powerOn: 'Ligar a guarda',
+    powerOff: 'Desligar a guarda',
     evEmpty: 'nenhum ainda',
     noIfaces: 'nenhuma interface com IPv4',
     ifPlaceholder: 'Escolha a interface',
@@ -101,10 +121,7 @@ function s(key) {
 }
 
 const ui = {
-  badge: $('badge'),
-  title: $('stateTitle'),
-  sub: $('stateSub'),
-  power: $('power'),
+  medal: $('power'),
   ifdnd: $('ifdnd'),
   ifTrigger: $('ifTrigger'),
   ifMenu: $('ifMenu'),
@@ -112,13 +129,15 @@ const ui = {
   ifIp: $('ifIp'),
   ifaceHint: $('ifaceHint'),
   refresh: $('refresh'),
+  modeStrict: $('modeStrict'),
+  modeAlert: $('modeAlert'),
   autoOn: $('autoOn'),
   autoOff: $('autoOff'),
   events: $('events'),
+  evMore: $('evMore'),
   notice: $('notice'),
 };
 
-const MODES = Array.from(document.querySelectorAll('input[name="mode"]'));
 const RESOURCES = {
   disableUpnp: $('disableUpnp'),
   disableLsd: $('disableLsd'),
@@ -128,11 +147,13 @@ const RESOURCES = {
 let cfg = null;          // configuração efetiva do mecanismo
 let st = null;           // status (up/ip/pausedCount/events)
 let ifaces = [];         // interfaces de rede disponíveis
+let lastList = [];       // último snapshot dos torrents (alimenta os números do herói)
 let rules = { autoOn: false, autoOff: false };
 let busy = false;
 let tickCount = 0;
 let noticeTimer = 0;
 let menuOpen = false;
+let evOpen = false;
 
 function flash(text) {
   ui.notice.textContent = text;
@@ -150,7 +171,6 @@ function say(id, text) {
 function renderStatic() {
   document.documentElement.lang = sweet.locale === 'pt-BR' ? 'pt-BR' : 'en';
   for (const node of document.querySelectorAll('[data-s]')) node.textContent = s(node.dataset.s);
-  ui.power.setAttribute('aria-label', s('powerAria'));
   ui.refresh.setAttribute('aria-label', s('refresh'));
   contribute();
 }
@@ -279,6 +299,9 @@ function openIfaceMenu(open) {
 function renderEvents() {
   const events = st ? st.events : [];
   ui.events.replaceChildren();
+  ui.evMore.hidden = events.length <= 2;
+  ui.evMore.textContent = evOpen ? s('showLess') : s('showAll');
+  ui.events.classList.toggle('collapsed', !evOpen);
   if (events.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'empty';
@@ -305,9 +328,9 @@ function render() {
 
   const on = cfg.enabled;
   const up = st.up;
-  ui.power.classList.toggle('on', on);
-  ui.power.setAttribute('aria-checked', String(on));
-  ui.badge.dataset.tone = !on ? 'off' : up ? 'ok' : 'warn';
+  ui.medal.dataset.tone = !on ? 'off' : up ? 'ok' : 'warn';
+  ui.medal.setAttribute('aria-pressed', String(on));
+  ui.medal.setAttribute('aria-label', on ? s('powerOff') : s('powerOn'));
 
   say('stateTitle', !on ? s('stateOff') : up ? s('stateOn') : s('stateDown'));
   say(
@@ -319,6 +342,11 @@ function render() {
         : (cfg.device || '—') + (cfg.mode === 'strict' ? s('subDownStrict') : s('subDownAlert')),
   );
 
+  // números reais: ativos na biblioteca, pausados pela guarda, IP do túnel
+  say('statActive', String(lastList.filter((t) => t.status === 'downloading' || t.status === 'seeding').length));
+  say('statPaused', String(st.pausedCount));
+  say('statIp', on && st.ip ? st.ip : '—');
+
   say(
     'ifaceHint',
     cfg.device
@@ -328,10 +356,21 @@ function render() {
       : s('hintPick'),
   );
 
-  for (const input of MODES) input.checked = cfg.mode === input.value;
-  for (const [key, input] of Object.entries(RESOURCES)) input.checked = Boolean(cfg[key]);
-  ui.autoOn.checked = rules.autoOn;
-  ui.autoOff.checked = rules.autoOff;
+  ui.modeStrict.classList.toggle('on', cfg.mode === 'strict');
+  ui.modeAlert.classList.toggle('on', cfg.mode === 'alert');
+  ui.modeStrict.setAttribute('aria-checked', String(cfg.mode === 'strict'));
+  ui.modeAlert.setAttribute('aria-checked', String(cfg.mode === 'alert'));
+  say('modeHint', cfg.mode === 'strict' ? s('strictHint') : s('alertHint'));
+
+  for (const [key, chip] of Object.entries(RESOURCES)) {
+    chip.classList.toggle('on', Boolean(cfg[key]));
+    chip.setAttribute('aria-pressed', String(Boolean(cfg[key])));
+    chip.title = s('res' + key.slice(7));
+  }
+  ui.autoOn.classList.toggle('on', rules.autoOn);
+  ui.autoOff.classList.toggle('on', rules.autoOff);
+  ui.autoOn.setAttribute('aria-pressed', String(rules.autoOn));
+  ui.autoOff.setAttribute('aria-pressed', String(rules.autoOff));
 
   renderIfaces();
   renderEvents();
@@ -364,6 +403,7 @@ async function refresh(withIfaces) {
   const [status, list] = await Promise.all([sweet.guardian.status(), sweet.torrents.list()]);
   st = status;
   cfg = status.config;
+  lastList = list;
   if (withIfaces) ifaces = await sweet.guardian.interfaces();
   return list;
 }
@@ -410,7 +450,7 @@ async function tick() {
   }
 }
 
-ui.power.addEventListener('click', () => {
+ui.medal.addEventListener('click', () => {
   if (cfg) void apply({ enabled: !cfg.enabled });
 });
 
@@ -432,23 +472,25 @@ ui.refresh.addEventListener('click', () => {
     .catch((error) => flash(error.message));
 });
 
-ui.autoOn.addEventListener('change', () => {
-  rules.autoOn = ui.autoOn.checked;
-  void saveRules();
+ui.autoOn.addEventListener('click', () => {
+  rules.autoOn = !rules.autoOn;
+  void saveRules().then(render);
 });
-ui.autoOff.addEventListener('change', () => {
-  rules.autoOff = ui.autoOff.checked;
-  void saveRules();
+ui.autoOff.addEventListener('click', () => {
+  rules.autoOff = !rules.autoOff;
+  void saveRules().then(render);
 });
 
-for (const input of MODES) {
-  input.addEventListener('change', () => {
-    if (input.checked) void apply({ mode: input.value });
-  });
-}
+ui.evMore.addEventListener('click', () => {
+  evOpen = !evOpen;
+  renderEvents();
+});
 
-for (const [key, input] of Object.entries(RESOURCES)) {
-  input.addEventListener('change', () => void apply({ [key]: input.checked }));
+ui.modeStrict.addEventListener('click', () => void apply({ mode: 'strict' }));
+ui.modeAlert.addEventListener('click', () => void apply({ mode: 'alert' }));
+
+for (const [key, chip] of Object.entries(RESOURCES)) {
+  chip.addEventListener('click', () => cfg && void apply({ [key]: !cfg[key] }));
 }
 
 // o painel também abre pelo botão direito de um torrent
