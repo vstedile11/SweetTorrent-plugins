@@ -23,10 +23,10 @@
       ]
     },
     {
-      "id": "relatorio",
-      "name": "Relatório da biblioteca",
-      "version": "0.1.0",
-      "description": "Resume a biblioteca: quantos torrents existem, o que está ativo, o que está parado e quanto já passou pelo disco.",
+      "id": "report",
+      "name": "Library Report",
+      "version": "0.1.1",
+      "description": "Summarizes the library: total torrents, active, stopped, and total disk throughput.",
       "author": "SweetTorrent",
       "permissions": [
         "torrents:read",
@@ -34,7 +34,7 @@
         "notifications",
         "ui:contribute"
       ],
-      "dir": "plugins/relatorio",
+      "dir": "plugins/report",
       "files": [
         "plugin.json",
         "ui/index.html",
