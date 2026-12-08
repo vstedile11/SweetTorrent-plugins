@@ -1,40 +1,46 @@
+/* Tokens = os do app (SweetTorrent): painel #12151b, linha rgba(255,255,255,.08),
+   acento roxo #a78bfa, controle forte #8b5cf6, coral #f06d6d. Azul fica só para
+   o ESTADO protegido (mesma linguagem do escudo nativo na barra). */
 :root {
   color-scheme: dark;
   --line: rgba(255, 255, 255, .08);
   --panel: #12151b;
   --panel-2: #171b22;
+  --panel-3: #1d222b;
   --text: #e7eaee;
   --muted: #a9b2bf;
   --faint: #6d7686;
+  --accent: #a78bfa;
   --blue: #60a5fa;
+  --coral: #f06d6d;
 }
 
 body {
+  background: var(--panel);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
+button { font-family: inherit; }
 
 /* cabeçalho fixo: o estado precisa continuar visível com o corpo rolado */
 .top {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
+  gap: 11px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, #14181f, #0f1217);
 }
-
 .badge {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: 10px; /* cantos do app, não círculo */
   border: 1px solid var(--line);
-  background: var(--panel-2);
+  background: var(--panel-3);
   color: #5b6472;
   transition: color .25s, border-color .25s, background .25s, box-shadow .25s;
 }
@@ -50,7 +56,6 @@ body {
   background: rgba(251, 146, 60, .1);
   box-shadow: 0 0 18px -4px rgba(251, 146, 60, .6), inset 0 0 12px -4px rgba(251, 146, 60, .5);
 }
-
 .title {
   min-width: 0;
   flex: 1;
@@ -59,8 +64,9 @@ body {
   gap: 2px;
 }
 .title b {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: -.01em;
   color: #fff;
 }
 .title span {
@@ -71,6 +77,7 @@ body {
   text-overflow: ellipsis;
 }
 
+/* o Toggle exato do app: 40×22, roxo 35% ligado, knob 14px */
 .switch {
   position: relative;
   flex: none;
@@ -79,26 +86,28 @@ body {
   padding: 0;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #1b202a;
+  background: var(--panel-3);
   cursor: pointer;
   transition: background .2s, border-color .2s;
 }
 .switch span {
   position: absolute;
   top: 3px;
-  left: 3px;
+  left: 0;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  transform: translateX(3px);
   transition: transform .2s;
 }
 .switch.on {
-  background: rgba(59, 130, 246, .35);
-  border-color: rgba(96, 165, 250, .5);
+  background: rgba(167, 139, 250, .35);
+  border-color: rgba(167, 139, 250, .4);
 }
 .switch.on span {
-  transform: translateX(18px);
+  transform: translateX(19px);
 }
 
 .main {
@@ -116,10 +125,10 @@ body.busy .main {
 }
 
 .notice {
-  border: 1px solid rgba(251, 146, 60, .35);
-  background: rgba(251, 146, 60, .08);
-  color: #fbbf7d;
-  border-radius: 8px;
+  border: 1px solid rgba(240, 109, 109, .3);
+  background: rgba(240, 109, 109, .08);
+  color: #f5a3a3;
+  border-radius: 10px;
   padding: 8px 10px;
   font-size: 11.5px;
   line-height: 1.45;
@@ -130,7 +139,6 @@ section {
   flex-direction: column;
   gap: 7px;
 }
-
 .sec-title {
   display: flex;
   align-items: center;
@@ -146,7 +154,7 @@ section {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--blue);
+  color: var(--accent);
   font-size: 9.5px;
   letter-spacing: .04em;
   text-transform: none;
@@ -156,38 +164,76 @@ section {
   text-decoration: underline;
 }
 
-.chips {
+/* interfaces agrupadas por tipo — linha por linha, como as listas do app */
+.ifgroups {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 10px;
 }
-.chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 5px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel-2);
+.g-title {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 0 2px 3px;
+}
+.iflist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ifrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 11.5px;
   cursor: pointer;
-  transition: border-color .15s, color .15s, background .15s;
+  transition: background .12s, border-color .12s, color .12s;
 }
-.chip span {
+.ifrow:hover {
+  background: var(--panel-3);
+  color: #fff;
+}
+.ifrow .dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, .22);
+  transition: border-color .12s;
+}
+.ifrow .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ifrow .ip {
+  margin-left: auto;
+  flex: none;
   font-size: 10px;
   color: var(--faint);
+  font-variant-numeric: tabular-nums;
 }
-.chip:hover {
+.ifrow.on {
+  background: rgba(167, 139, 250, .09);
+  border-color: rgba(167, 139, 250, .35);
   color: #fff;
 }
-.chip.on {
-  color: #fff;
-  border-color: rgba(96, 165, 250, .5);
-  background: rgba(59, 130, 246, .1);
+.ifrow.on .dot {
+  border-color: var(--accent);
+  background: radial-gradient(circle at center, var(--accent) 0 3px, transparent 3.5px);
 }
-.chip.on span {
-  color: #9dc4ff;
+.ifrow.on .ip {
+  color: #c9b8fd;
 }
 
 .hint {
@@ -205,7 +251,7 @@ section {
 }
 .opt input {
   margin-top: 3px;
-  accent-color: var(--blue);
+  accent-color: var(--accent);
 }
 .opt span {
   display: flex;
@@ -232,7 +278,7 @@ section {
   cursor: pointer;
 }
 .check input {
-  accent-color: var(--blue);
+  accent-color: var(--accent);
 }
 
 .events {

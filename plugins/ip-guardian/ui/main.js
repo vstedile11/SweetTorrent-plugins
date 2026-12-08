@@ -1,16 +1,99 @@
-/* IP Guardian — interface completa.
+/* IP Guardian — interface completa, no estilo do app e nos dois idiomas.
    O plugin é o dono da configuração: interface protegida, modo, recursos e
    automação. O Rust só executa o mecanismo (bind + kill-switch) e guarda o
    estado em disco, para a proteção não depender deste iframe estar vivo. */
 
 const $ = (id) => document.getElementById(id);
 
+const S = {
+  en: {
+    ifaceSection: 'Protected interface',
+    refresh: 'refresh',
+    modeSection: 'Mode',
+    strictTitle: 'Strict',
+    strictHint: 'Only the chosen interface works. If it drops, everything pauses immediately.',
+    alertTitle: 'Alert',
+    alertHint: 'Keeps working on the default route, but warns when the interface disappears.',
+    resSection: 'While active, disable',
+    resUpnp: 'UPnP / NAT-PMP mapping on the router',
+    resLsd: 'Local peer discovery (LSD)',
+    resDht: 'DHT (peers outside trackers)',
+    autoSection: 'Automation',
+    autoOn: 'Turn on when a download starts',
+    autoOff: 'Turn off when the library goes idle',
+    autoHint: 'Automation never turns the guard off while the tunnel is down: that would resume downloads on the common network.',
+    evSection: 'Events',
+    evEmpty: 'none yet',
+    noIfaces: 'no interface with IPv4',
+    stateOff: 'IP Guardian is off',
+    stateOn: 'Protected',
+    stateDown: 'Tunnel offline',
+    subOff: 'the engine uses the default route',
+    subDownStrict: ' · traffic paused',
+    subDownAlert: ' · alert mode',
+    hintPick: 'Choose the adapter or tunnel (e.g. Cloudflare WARP) the engine should use.',
+    hintOff: 'Selected interface. Turn the guard on to bind the engine to it.',
+    hintOn: 'Engine connections are bound to this interface. If it drops, nothing goes through the common network.',
+    pickFirst: 'Pick the protected interface before turning the guard on.',
+    powerAria: 'Turn the guard on or off',
+    automation: 'automation',
+    ruleOn: 'rule: guard on (active download)',
+    ruleOff: 'rule: guard released, library idle',
+    groupTunnel: 'Tunnels & VPN',
+    groupWifi: 'Wi-Fi',
+    groupWired: 'Wired & adapters',
+    groupOther: 'Other',
+  },
+  'pt-BR': {
+    ifaceSection: 'Interface protegida',
+    refresh: 'atualizar',
+    modeSection: 'Modo',
+    strictTitle: 'Estrito',
+    strictHint: 'Só funciona na interface escolhida. Se ela cair, tudo é pausado na hora.',
+    alertTitle: 'Alerta',
+    alertHint: 'Deixa seguir pela rota padrão, mas avisa quando a interface some.',
+    resSection: 'Enquanto ativa, desligar',
+    resUpnp: 'Mapeamento UPnP / NAT-PMP no roteador',
+    resLsd: 'Descoberta local de peers (LSD)',
+    resDht: 'DHT (peers fora dos trackers)',
+    autoSection: 'Automação',
+    autoOn: 'Ligar quando um download começar',
+    autoOff: 'Desligar quando a biblioteca ficar ociosa',
+    autoHint: 'A automação nunca desliga a guarda com o túnel fora do ar: isso retomaria downloads pela rede comum.',
+    evSection: 'Eventos',
+    evEmpty: 'nenhum ainda',
+    noIfaces: 'nenhuma interface com IPv4',
+    stateOff: 'IP Guardian desligado',
+    stateOn: 'Protegido',
+    stateDown: 'Túnel fora do ar',
+    subOff: 'o motor usa a rota padrão',
+    subDownStrict: ' · tráfego pausado',
+    subDownAlert: ' · modo alerta',
+    hintPick: 'Escolha o adaptador ou túnel (ex.: Cloudflare WARP) que o motor deve usar.',
+    hintOff: 'Interface escolhida. Ligue a guarda para amarrar o motor a ela.',
+    hintOn: 'As conexões do motor são amarradas a esta interface. Se ela cair, nada passa pela rede comum.',
+    pickFirst: 'Escolha a interface protegida antes de ligar a guarda.',
+    powerAria: 'Ligar ou desligar a guarda',
+    automation: 'automação',
+    ruleOn: 'regra: guarda ligada por download ativo',
+    ruleOff: 'regra: guarda liberada, biblioteca ociosa',
+    groupTunnel: 'Túneis e VPN',
+    groupWifi: 'Wi-Fi',
+    groupWired: 'Cabo e adaptadores',
+    groupOther: 'Outras',
+  },
+};
+function s(key) {
+  const table = S[sweet.locale] || S.en;
+  return table[key] || S.en[key] || key;
+}
+
 const ui = {
   badge: $('badge'),
   title: $('stateTitle'),
   sub: $('stateSub'),
   power: $('power'),
-  ifaces: $('ifaces'),
+  ifaceGroups: $('ifaceGroups'),
   ifaceHint: $('ifaceHint'),
   refresh: $('refresh'),
   autoOn: $('autoOn'),
@@ -29,7 +112,7 @@ const RESOURCES = {
 let cfg = null;          // configuração efetiva do mecanismo
 let st = null;           // status (up/ip/pausedCount/events)
 let ifaces = [];         // interfaces de rede disponíveis
-let ifaceKey = '';       // evita remontar os chips a cada tick
+let ifaceKey = '';       // evita remontar as linhas a cada tick
 let rules = { autoOn: false, autoOff: false };
 let busy = false;
 let tickCount = 0;
@@ -45,6 +128,15 @@ function flash(text) {
 function say(id, text) {
   const node = $(id);
   if (node && node.textContent !== text) node.textContent = text;
+}
+
+/** Rótulos fixos do HTML (e o que o plugin registra no chrome do app). */
+function renderStatic() {
+  document.documentElement.lang = sweet.locale === 'pt-BR' ? 'pt-BR' : 'en';
+  for (const node of document.querySelectorAll('[data-s]')) node.textContent = s(node.dataset.s);
+  ui.power.setAttribute('aria-label', s('powerAria'));
+  ui.refresh.setAttribute('aria-label', s('refresh'));
+  contribute();
 }
 
 async function loadRules() {
@@ -70,30 +162,74 @@ function contribute() {
   sweet.ui.set([{ slot: 'search-toolbar', id: 'guardian', icon: 'shield', label: 'IP Guardian', state }]);
 }
 
+/**
+ * Agrupa as interfaces por tipo real (ipconfig) + heurística de nome, porque
+ * adaptador TAP/VPN se faz de Ethernet. Loopback (127.0.0.1) não é saída de
+ * internet: amarrar o motor a ela não protege nada, então some da lista.
+ */
+function classify(iface) {
+  const k = iface.kind;
+  const n = iface.name.toLowerCase();
+  if (k === 'SoftwareLoopback') return null;
+  if (k === 'Tunnel' || k === 'Ppp' || /(vpn|warp|tun|tap|radmin|wireguard|tailscale|nord|proton|anyconnect|openconnect|mullvad|mihomo|clash)/.test(n)) {
+    return 'tunnel';
+  }
+  if (k === 'Ieee80211') return 'wifi';
+  if (k === 'EthernetCsmacd' && !/bluetooth/.test(n)) return 'wired';
+  return 'other';
+}
+
 function renderIfaces() {
-  const key = JSON.stringify(ifaces) + '|' + (cfg ? cfg.device : '');
+  const key = JSON.stringify(ifaces) + '|' + (cfg ? cfg.device : '') + '|' + sweet.locale;
   if (key === ifaceKey) return;
   ifaceKey = key;
 
-  ui.ifaces.replaceChildren();
-  if (ifaces.length === 0) {
+  ui.ifaceGroups.replaceChildren();
+  const visible = ifaces.filter((iface) => classify(iface));
+  if (visible.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'empty';
-    empty.textContent = 'nenhuma interface com IPv4';
-    ui.ifaces.append(empty);
+    empty.textContent = s('noIfaces');
+    ui.ifaceGroups.append(empty);
     return;
   }
 
-  for (const iface of ifaces) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip' + (cfg && cfg.device === iface.name ? ' on' : '');
-    chip.append(document.createTextNode(iface.name));
-    const ip = document.createElement('span');
-    ip.textContent = iface.ip;
-    chip.append(ip);
-    chip.addEventListener('click', () => void apply({ device: iface.name }));
-    ui.ifaces.append(chip);
+  const groups = new Map();
+  for (const iface of visible) {
+    const kind = classify(iface);
+    if (!groups.has(kind)) groups.set(kind, []);
+    groups.get(kind).push(iface);
+  }
+
+  for (const kind of ['tunnel', 'wifi', 'wired', 'other']) {
+    const list = groups.get(kind);
+    if (!list || list.length === 0) continue;
+    const wrap = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'g-title';
+    title.textContent = s('group' + kind.charAt(0).toUpperCase() + kind.slice(1));
+    const rows = document.createElement('div');
+    rows.className = 'iflist';
+    for (const iface of list) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'ifrow' + (cfg && cfg.device === iface.name ? ' on' : '');
+      row.setAttribute('role', 'radio');
+      row.setAttribute('aria-checked', String(Boolean(cfg && cfg.device === iface.name)));
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = iface.name;
+      const ip = document.createElement('span');
+      ip.className = 'ip';
+      ip.textContent = iface.ip;
+      row.append(dot, name, ip);
+      row.addEventListener('click', () => void apply({ device: iface.name }));
+      rows.append(row);
+    }
+    wrap.append(title, rows);
+    ui.ifaceGroups.append(wrap);
   }
 }
 
@@ -103,7 +239,7 @@ function renderEvents() {
   if (events.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'empty';
-    empty.textContent = 'nenhum ainda';
+    empty.textContent = s('evEmpty');
     ui.events.append(empty);
     return;
   }
@@ -112,7 +248,10 @@ function renderEvents() {
     item.className = 'event ' + (event.level === 'warn' ? 'warn' : event.level === 'ok' ? 'ok' : '');
     const at = document.createElement('span');
     at.className = 'at';
-    at.textContent = new Date(event.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    at.textContent = new Date(event.at).toLocaleTimeString(sweet.locale === 'pt-BR' ? 'pt-BR' : 'en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
     item.append(at, document.createTextNode(event.text));
     ui.events.append(item);
   }
@@ -127,23 +266,23 @@ function render() {
   ui.power.setAttribute('aria-checked', String(on));
   ui.badge.dataset.tone = !on ? 'off' : up ? 'ok' : 'warn';
 
-  say('stateTitle', !on ? 'IP Guardian desligado' : up ? 'Protegido' : 'Túnel fora do ar');
+  say('stateTitle', !on ? s('stateOff') : up ? s('stateOn') : s('stateDown'));
   say(
     'stateSub',
     !on
-      ? 'o motor usa a rota padrão'
+      ? s('subOff')
       : up
-        ? (cfg.device || 'sem interface') + ' · ' + (st.ip || '—')
-        : (cfg.device || 'sem interface') + (cfg.mode === 'strict' ? ' · tráfego pausado' : ' · modo alerta'),
+        ? (cfg.device || '—') + ' · ' + (st.ip || '—')
+        : (cfg.device || '—') + (cfg.mode === 'strict' ? s('subDownStrict') : s('subDownAlert')),
   );
 
   say(
     'ifaceHint',
     cfg.device
       ? on
-        ? 'As conexões do motor são amarradas a esta interface. Se ela cair, nada passa pela rede comum.'
-        : 'Interface escolhida. Ligue a guarda para amarrar o motor a ela.'
-      : 'Escolha o adaptador ou túnel (ex.: Cloudflare WARP) que o motor deve usar.',
+        ? s('hintOn')
+        : s('hintOff')
+      : s('hintPick'),
   );
 
   for (const input of MODES) input.checked = cfg.mode === input.value;
@@ -159,7 +298,7 @@ function render() {
 async function apply(patch) {
   if (!cfg || busy) return;
   if (patch.enabled === true && !cfg.device) {
-    flash('Escolha a interface protegida antes de ligar a guarda.');
+    flash(s('pickFirst'));
     return;
   }
   busy = true;
@@ -210,9 +349,9 @@ async function automate(list) {
   try {
     cfg = await sweet.guardian.set(Object.assign({}, cfg, { enabled: next }));
     st = await sweet.guardian.status();
-    sweet.log(next ? 'regra: guarda ligada por download ativo' : 'regra: guarda liberada, biblioteca ociosa');
+    sweet.log(next ? s('ruleOn') : s('ruleOff'));
   } catch (error) {
-    flash('automação: ' + error.message);
+    flash(s('automation') + ': ' + error.message);
   }
 }
 
@@ -225,7 +364,7 @@ async function tick() {
     await automate(list);
     render();
   } catch (error) {
-    say('stateSub', 'sem acesso ao mecanismo: ' + error.message);
+    say('stateSub', 'guardian: ' + error.message);
   }
 }
 
@@ -266,8 +405,15 @@ for (const [key, input] of Object.entries(RESOURCES)) {
 // o painel também abre pelo botão direito de um torrent
 sweet.menu.set([{ id: 'abrir', label: 'IP Guardian', openPanel: true }]);
 
+// idioma do app: troca tudo sem recarregar o iframe
+sweet.onLocale(() => {
+  ifaceKey = '';
+  renderStatic();
+  render();
+});
+
 void loadRules().then(() => {
-  contribute();
+  renderStatic();
   return tick();
 });
 setInterval(() => void tick(), 2000);
