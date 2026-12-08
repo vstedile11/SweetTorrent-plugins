@@ -95,6 +95,38 @@ Regras do jogo:
 - texto estático no `index.html`: deixe um idioma padrão no HTML e troque tudo no `render()` (ou monte o DOM via JS);
 - plugins que ignoram o idioma continuam funcionando: `sweet.locale` sempre chega.
 
+## Testar sem publicar (dev)
+
+Nada precisa ir ao GitHub para você ver o plugin rodando no SweetTorrent.
+
+**Loop de demonstração (recomendado)** — aponte a pasta de plugins do app para
+esta loja com uma junção, feita uma vez por plugin, no **Windows**:
+
+```bat
+mklink /J "C:\Users\<você>\Downloads\AI Projects\SwiftTorrent\plugins\ip-guardian" ^
+         "C:\Users\<você>\Downloads\AI Projects\SweetTorrent-plugins\plugins\ip-guardian"
+```
+
+Com o `npm run tauri dev` rodando: edite aqui, clique em **↻** na página de
+Plugins do app — ele relê o disco e recarrega o iframe com suas mudanças, na
+hora. A loja/GitHub não participam desse loop (por isso o botão ATUALIZAR não
+aparece no dev: o catálogo é remoto, e o que roda é a pasta local).
+
+**Testar o fluxo de loja inteiro (instalar/atualizar de verdade, sem push)** —
+o host tem duas variáveis de ambiente para desenvolvimento:
+
+```bat
+npx http-server . -p 3333 -s
+cd ..\SwiftTorrent
+set SWEETTORRENT_PLUGIN_INDEX=http://localhost:3333/index.json
+set SWEETTORRENT_PLUGIN_RAW=http://localhost:3333
+npm run tauri dev
+```
+
+A prateleira passa a ler o `index.json` **local**: suba a versão no seu
+`plugin.json`, rode `node scripts/build-index.mjs` e o card vira ATUALIZAR —
+baixa, valida e troca como se fosse o GitHub, sem publicar nada.
+
 ## Segurança
 
 Plugin é código que ganha as permissões declaradas no manifesto. `network:guard`
