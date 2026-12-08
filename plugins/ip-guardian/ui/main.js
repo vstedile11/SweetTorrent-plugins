@@ -21,7 +21,6 @@ const S = {
     autoSection: 'Automation',
     autoOn: 'On when downloading',
     autoOff: 'Off when idle',
-    autoHint: 'Automation never turns the guard off while the tunnel is down: that would resume downloads on the common network.',
     evSection: 'Events',
     showAll: 'show all',
     showLess: 'show less',
@@ -37,15 +36,10 @@ const S = {
     noIfaces: 'no interface with IPv4',
     ifPlaceholder: 'Select the interface',
     ifMissing: 'not connected',
-    stateOff: 'IP Guardian is off',
-    stateOn: 'Protected',
-    stateDown: 'Tunnel offline',
+    barOff: 'Off',
     subOff: 'the engine uses the default route',
     subDownStrict: ' · traffic paused',
     subDownAlert: ' · alert mode',
-    hintPick: 'Choose the adapter or tunnel (e.g. Cloudflare WARP) the engine should use.',
-    hintOff: 'Selected interface. Turn the guard on to bind the engine to it.',
-    hintOn: 'Engine connections are bound to this interface. If it drops, nothing goes through the common network.',
     pickFirst: 'Pick the protected interface before turning the guard on.',
     powerAria: 'Turn the guard on or off',
     automation: 'automation',
@@ -75,7 +69,6 @@ const S = {
     autoSection: 'Automação',
     autoOn: 'Ligar ao baixar',
     autoOff: 'Desligar ao ociosar',
-    autoHint: 'A automação nunca desliga a guarda com o túnel fora do ar: isso retomaria downloads pela rede comum.',
     evSection: 'Eventos',
     showAll: 'ver todos',
     showLess: 'ver menos',
@@ -91,15 +84,10 @@ const S = {
     noIfaces: 'nenhuma interface com IPv4',
     ifPlaceholder: 'Escolha a interface',
     ifMissing: 'não conectada',
-    stateOff: 'IP Guardian desligado',
-    stateOn: 'Protegido',
-    stateDown: 'Túnel fora do ar',
+    barOff: 'Desligado',
     subOff: 'o motor usa a rota padrão',
     subDownStrict: ' · tráfego pausado',
     subDownAlert: ' · modo alerta',
-    hintPick: 'Escolha o adaptador ou túnel (ex.: Cloudflare WARP) que o motor deve usar.',
-    hintOff: 'Interface escolhida. Ligue a guarda para amarrar o motor a ela.',
-    hintOn: 'As conexões do motor são amarradas a esta interface. Se ela cair, nada passa pela rede comum.',
     pickFirst: 'Escolha a interface protegida antes de ligar a guarda.',
     powerAria: 'Ligar ou desligar a guarda',
     automation: 'automação',
@@ -127,7 +115,6 @@ const ui = {
   ifMenu: $('ifMenu'),
   ifName: $('ifName'),
   ifIp: $('ifIp'),
-  ifaceHint: $('ifaceHint'),
   refresh: $('refresh'),
   modeStrict: $('modeStrict'),
   modeAlert: $('modeAlert'),
@@ -192,10 +179,28 @@ async function saveRules() {
   }
 }
 
-/** Contribuição de interface: o escudo na barra de busca é deste plugin. */
+/**
+ * Contribuição de interface: o botão na barra de busca é retangular quando tem
+ * texto — 'Off' desligado, o modo ('Strict'/'Alert') ligado; cor do destaque:
+ * azul protegido, vermelho túnel caído em Estrito, âmbar em Alerta.
+ */
 function contribute() {
-  const state = !cfg ? '' : !cfg.enabled ? '' : st && st.up ? 'active' : 'alert';
-  sweet.ui.set([{ slot: 'search-toolbar', id: 'guardian', icon: 'shield', label: 'IP Guardian', state }]);
+  const on = Boolean(cfg && cfg.enabled);
+  const up = Boolean(st && st.up);
+  const state = !cfg || !on ? '' : up ? 'active' : cfg.mode === 'strict' ? 'danger' : 'alert';
+  const text = !cfg ? '' : on ? s(cfg.mode === 'strict' ? 'strictTitle' : 'alertTitle') : s('barOff');
+  sweet.ui.set([
+    {
+      slot: 'search-toolbar',
+      id: 'guardian',
+      icon: 'shield',
+      label: 'IP Guardian',
+      state,
+      text,
+      // o dropdown de interfaces pede altura máxima — 640px centralizado no botão
+      panel: { w: 440, h: 640, align: 'center' },
+    },
+  ]);
 }
 
 /**
@@ -290,10 +295,6 @@ function openIfaceMenu(open) {
     return;
   }
   buildMenu();
-  // vira para cima se o menu não couber na área visível do scroll
-  const area = document.querySelector('.main').getBoundingClientRect();
-  const m = ui.ifMenu.getBoundingClientRect();
-  if (m.bottom > area.bottom - 8 && area.top < m.top - m.height) ui.ifMenu.classList.add('up');
 }
 
 function renderEvents() {
@@ -329,10 +330,10 @@ function render() {
   const on = cfg.enabled;
   const up = st.up;
   ui.medal.dataset.tone = !on ? 'off' : up ? 'ok' : 'warn';
+  ui.medal.classList.toggle('alert', cfg.mode === 'alert');
   ui.medal.setAttribute('aria-pressed', String(on));
   ui.medal.setAttribute('aria-label', on ? s('powerOff') : s('powerOn'));
 
-  say('stateTitle', !on ? s('stateOff') : up ? s('stateOn') : s('stateDown'));
   say(
     'stateSub',
     !on
@@ -346,15 +347,6 @@ function render() {
   say('statActive', String(lastList.filter((t) => t.status === 'downloading' || t.status === 'seeding').length));
   say('statPaused', String(st.pausedCount));
   say('statIp', on && st.ip ? st.ip : '—');
-
-  say(
-    'ifaceHint',
-    cfg.device
-      ? on
-        ? s('hintOn')
-        : s('hintOff')
-      : s('hintPick'),
-  );
 
   ui.modeStrict.classList.toggle('on', cfg.mode === 'strict');
   ui.modeAlert.classList.toggle('on', cfg.mode === 'alert');

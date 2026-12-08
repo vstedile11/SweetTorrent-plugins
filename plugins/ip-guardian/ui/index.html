@@ -9,15 +9,14 @@
   <main class='main'>
     <div id='notice' class='notice' hidden></div>
 
-    <!-- herói: o escudo É o botão de energia (referência uBlock/Cloudflare) -->
+    <!-- herói: só o glifo de energia, grosso e clicável -->
     <section class='hero'>
       <button id='power' class='medal' type='button' data-tone='off' aria-pressed='false'>
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/>
-          <path d="M9 12l2 2 4-4"/>
+        <svg class='pwr' viewBox="0 0 24 24" width="58" height="58" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path class='arc' d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+          <path d="M12 2v10"/>
         </svg>
       </button>
-      <div id='stateTitle' class='h-title'>IP Guardian</div>
       <div id='stateSub' class='h-sub'>…</div>
       <div class='stats'>
         <div class='stat'><b id='statActive'>—</b><span data-s='statActiveL'></span></div>
@@ -40,7 +39,6 @@
         </button>
         <div id='ifMenu' class='ifmenu' role='listbox' hidden></div>
       </div>
-      <p id='ifaceHint' class='hint'></p>
     </section>
 
     <section>
@@ -67,7 +65,6 @@
         <button id='autoOn' class='chip' type='button' aria-pressed='false' data-s='autoOn'></button>
         <button id='autoOff' class='chip' type='button' aria-pressed='false' data-s='autoOff'></button>
       </div>
-      <p class='hint' data-s='autoHint'></p>
     </section>
 
     <section>
