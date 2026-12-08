@@ -63,6 +63,38 @@ O usuário que já tem o plugin instalado vê **ATUALIZAR** no card; a atualiza�
 baixa a nova versão e recarrega o plugin sem fechar o app. O estado de
 ligado/desligado e os dados do plugin são preservados.
 
+## Traduzindo o plugin (EN / PT-BR)
+
+O app informa a cada plugin o idioma da interface:
+
+- `sweet.locale` — `'en'` ou `'pt-BR'` (começa em `'en'` até o app enviar o valor real);
+- `sweet.onLocale(fn)` — chamado quando o usuário troca o idioma, sem recarregar o plugin.
+
+Padrão: as strings ficam numa tabela e o desenho lê dela:
+
+```js
+var STRINGS = {
+  en: { rules: 'IP Guardian rules', on: 'on', off: 'off' },
+  'pt-BR': { rules: 'Regras do IP Guardian', on: 'ligada', off: 'desligada' },
+};
+function s(key) { return (STRINGS[sweet.locale] || STRINGS.en)[key]; }
+
+function render() {
+  document.documentElement.lang = sweet.locale === 'pt-BR' ? 'pt-BR' : 'en';
+  ui.title.textContent = s('rules');
+  // rótulos registrados na interface do app precisam ser re-registrados na troca:
+  sweet.menu.set([{ id: 'regras', label: s('rules'), openPanel: true }]);
+}
+sweet.onLocale(render);
+render();
+```
+
+Regras do jogo:
+
+- `name` e `description` do `plugin.json` são únicos — o card da loja mostra o que estiver lá;
+- texto estático no `index.html`: deixe um idioma padrão no HTML e troque tudo no `render()` (ou monte o DOM via JS);
+- plugins que ignoram o idioma continuam funcionando: `sweet.locale` sempre chega.
+
 ## Segurança
 
 Plugin é código que ganha as permissões declaradas no manifesto. `network:guard`
