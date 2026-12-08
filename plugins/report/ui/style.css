@@ -1,5 +1,15 @@
-:root { color-scheme: dark; }
-body { padding: 16px 18px; }
+:root {
+  color-scheme: dark;
+  /* mesma paleta do IP Guardian / do app */
+  --panel: #12151b;
+  --panel-2: #171b22;
+  --panel-3: #1d222b;
+  --line: rgba(255, 255, 255, .08);
+  --muted: #a9b2bf;
+  --faint: #6d7686;
+  --accent: #a78bfa;
+}
+body { padding: 16px 18px; background: var(--panel); }
 .wrap { display: flex; flex-direction: column; gap: 14px; height: 100%; }
 
 /* ── topo: download · upload ─────────────────────────────────────── */
@@ -31,11 +41,16 @@ body { padding: 16px 18px; }
 .focus { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .f-title { font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #6d7686; }
 #focusList { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
-.frow { display: grid; grid-template-columns: 74px 1fr 118px; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 9px; }
+/* a coluna da velocidade é fixa: senão cada linha teria larguras de
+   colunas diferentes e as barras de progresso ficariam desiguais */
+.frow { display: grid; grid-template-columns: 14px 1fr 82px; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 9px; }
 .frow.hit { background: rgba(167,139,250,0.13); }
-.frate { font-size: 12px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.frate { font-size: 12px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .fmid { min-width: 0; }
+.fline { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .fname { font-size: 12px; color: #a9b2bf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* só o ícone, sem bola — o anel accent do app não cabe aqui */
+.s-ico { flex: none; display: grid; place-items: center; width: 14px; }
 .fbar { margin-top: 5px; height: 3px; border-radius: 999px; background: #1d222b; overflow: hidden; }
 .fbar i { display: block; height: 100%; border-radius: 999px; background: #8b5cf6; }
 .fbar i.up { background: #22c55e; }

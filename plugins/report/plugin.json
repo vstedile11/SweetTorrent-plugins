@@ -1,7 +1,7 @@
 {
   "id": "report",
   "name": "Library Report",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Summarizes the library: total torrents, active, stopped, and total disk throughput.",
   "author": "SweetTorrent",
   "ui": "ui/index.html",

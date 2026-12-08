@@ -1,4 +1,4 @@
-/* Relatório da biblioteca — plugin de exemplo do SweetTorrent.
+/* Relatório da biblioteca — plugin do SweetTorrent, nos dois idiomas do app.
    Só usa a API pública de window.sweet (ver PLUGINS.md). */
 
 // se este arquivo e o index.html chegarem desatualizados (cópia parcial da
@@ -10,11 +10,56 @@ function mostrarErro(texto) {
   );
 }
 window.addEventListener('error', function (event) {
-  mostrarErro('plugin desatualizado: ' + (event.message || 'erro'));
+  mostrarErro(s('pluginOutdated') + ': ' + (event.message || 'erro'));
 });
 window.addEventListener('unhandledrejection', function (event) {
-  mostrarErro('rejeição não tratada: ' + (event.reason && event.reason.message || event.reason || 'erro'));
+  mostrarErro(s('unhandledRejection') + ': ' + (event.reason && event.reason.message || event.reason || 'erro'));
 });
+
+const S = {
+  en: {
+    panelTitle: 'Library Report',
+    download: 'Download',
+    upload: 'Upload',
+    now: 'now',
+    peak: 'session peak',
+    focusTitle: 'In focus',
+    emptyLib: 'Nothing in the library yet',
+    menuLabel: 'Highlight in report',
+    listFailed: 'torrents.list failed',
+    pluginOutdated: 'plugin out of date',
+    unhandledRejection: 'unhandled rejection',
+    st_downloading: 'Downloading',
+    st_seeding: 'Seeding',
+    st_paused: 'Paused',
+    st_queued: 'Queued',
+    st_checking: 'Checking',
+    st_error: 'Error',
+  },
+  'pt-BR': {
+    panelTitle: 'Relatório da biblioteca',
+    download: 'Download',
+    upload: 'Upload',
+    now: 'agora',
+    peak: 'pico da sessão',
+    focusTitle: 'Em foco',
+    emptyLib: 'Nada na biblioteca ainda',
+    menuLabel: 'Destacar no relatório',
+    listFailed: 'list falhou',
+    pluginOutdated: 'plugin desatualizado',
+    unhandledRejection: 'rejeição não tratada',
+    st_downloading: 'Baixando',
+    st_seeding: 'Enviando',
+    st_paused: 'Pausado',
+    st_queued: 'Na fila',
+    st_checking: 'Verificando',
+    st_error: 'Erro',
+  },
+};
+function s(key) {
+  const table = S[sweet.locale] || S.en;
+  return table[key] || S.en[key] || key;
+}
 
 const $ = (id) => document.getElementById(id);
 const cards = {
@@ -36,16 +81,8 @@ function fmtRate(v) {
   return [value.toFixed(unit === 0 ? 0 : 1), units[unit]];
 }
 
-function fmtEta(seconds) {
-  if (!seconds && seconds !== 0) return null;
-  const s = Math.round(seconds);
-  if (s < 60) return '~' + s + 's';
-  if (s < 3600) return '~' + Math.floor(s / 60) + 'm' + String(s % 60).padStart(2, '0') + 's';
-  return '~' + Math.floor(s / 3600) + 'h' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm';
-}
-
 /* curva suave (Catmull-Rom → bezier) sobre a série de velocidades */
-function smoothPath(points, height) {
+function smoothPath(points) {
   if (points.length < 2) return '';
   const n = points.length;
   let d = 'M ' + points[0][0].toFixed(1) + ' ' + points[0][1].toFixed(1);
@@ -78,10 +115,62 @@ function drawWaves() {
   const y = (v) => H - pad - (v / peak) * (H - pad * 2);
   const down = history.map((h, i) => [x(i), y(h.down)]);
   const up = history.map((h, i) => [x(i), y(h.up)]);
-  const downPath = smoothPath(down, H);
+  const downPath = smoothPath(down);
   cards.downLine.setAttribute('d', downPath);
   cards.downArea.setAttribute('d', downPath + ' L ' + W + ' ' + H + ' L 0 ' + H + ' Z');
-  cards.upLine.setAttribute('d', smoothPath(up, H));
+  cards.upLine.setAttribute('d', smoothPath(up));
+}
+
+/* selo de status desenhado em SVG — o mesmo traço dos ícones do app */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function statusIcon(status) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const path = (d) => {
+    const el = document.createElementNS(SVG_NS, 'path');
+    el.setAttribute('d', d);
+    svg.append(el);
+  };
+  let color = '#7b8494';
+  if (status === 'downloading') {
+    path('M12 4v13');
+    path('m6.5 12 5.5 5.5 5.5-5.5');
+    color = '#a78bfa';
+  } else if (status === 'seeding') {
+    path('M12 20V7');
+    path('m6.5 12 5.5-5.5 5.5 5.5');
+    color = '#4ade80';
+  } else if (status === 'paused') {
+    path('M9.5 5v14');
+    path('M14.5 5v14');
+    color = '#7b8494';
+  } else if (status === 'queued') {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '8');
+    svg.append(circle);
+    path('M12 7.5V12l3 2');
+    color = '#6d7686';
+  } else if (status === 'checking') {
+    path('M20.5 12a8.5 8.5 0 1 1-2.5-6');
+    path('M20.5 3.5v5h-5');
+    color = '#7db4ff';
+  } else {
+    path('M10.3 4.3 2.6 17.8a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z');
+    path('M12 9.5v4');
+    path('M12 17h.01');
+    color = '#f87171';
+  }
+  svg.style.color = color;
+  return svg;
 }
 
 function render(list) {
@@ -104,7 +193,7 @@ function render(list) {
   const pd = Math.max(0, ...history.map((h) => h.down));
   const pu = Math.max(0, ...history.map((h) => h.up));
   cards.axisMid.textContent =
-    'pico da sessão ↓' + fmtRate(pd).join(' ') + ' · ↑' + fmtRate(pu).join(' ');
+    s('peak') + ' ↓' + fmtRate(pd).join(' ') + ' · ↑' + fmtRate(pu).join(' ');
 
   drawWaves();
 
@@ -112,9 +201,12 @@ function render(list) {
   const focus = [...list].sort((a, b) =>
     (b.downloadRate + b.uploadRate) - (a.downloadRate + a.uploadRate) || b.progress - a.progress
   ).slice(0, 3);
-  cards.focusList.innerHTML = '';
+  cards.focusList.replaceChildren();
   if (!focus.length) {
-    cards.focusList.innerHTML = "<div class='empty'>Nada na biblioteca ainda</div>";
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = s('emptyLib');
+    cards.focusList.append(empty);
     return;
   }
   for (const t of focus) {
@@ -122,34 +214,34 @@ function render(list) {
     row.className = 'frow' + (t.infoHash === highlight ? ' hit' : '');
     const rate = t.downloadRate > 0 ? t.downloadRate : t.uploadRate;
     const isUp = t.downloadRate === 0 && t.uploadRate > 0;
-    const meta = t.status === 'seeding'
-      ? 'ratio ' + (t.ratio || 0).toFixed(1)
-      : t.status === 'downloading'
-        ? (fmtEta(t.etaSeconds) || '—') + ' · ' + Math.round(t.progress * 100) + '%'
-        : t.status + ' · ' + Math.round(t.progress * 100) + '%';
-
-    const rateEl = document.createElement('div');
-    rateEl.className = 'frate';
-    rateEl.textContent = fmtRate(rate).join(' ');
 
     const mid = document.createElement('div');
     mid.className = 'fmid';
+    const line = document.createElement('div');
+    line.className = 'fline';
     const name = document.createElement('div');
     name.className = 'fname';
     name.textContent = t.name;
+    // selo de status em círculo, à esquerda da linha — como na lista real do app
+    const ico = document.createElement('span');
+    ico.className = 's-ico';
+    const stKey = 'st_' + t.status;
+    ico.title = S.en[stKey] ? s(stKey) : t.status;
+    ico.append(statusIcon(t.status));
+    line.append(name);
     const barWrap = document.createElement('div');
     barWrap.className = 'fbar';
     const bar = document.createElement('i');
     bar.style.width = Math.max(2, Math.round(t.progress * 100)) + '%';
     if (isUp || t.status === 'seeding') bar.className = 'up';
     barWrap.append(bar);
-    mid.append(name, barWrap);
+    mid.append(line, barWrap);
 
-    const metaEl = document.createElement('div');
-    metaEl.className = 'fmeta';
-    metaEl.textContent = meta;
+    const rateEl = document.createElement('div');
+    rateEl.className = 'frate';
+    rateEl.textContent = fmtRate(rate).join(' ');
 
-    row.append(rateEl, mid, metaEl);
+    row.append(ico, mid, rateEl);
     cards.focusList.append(row);
   }
 }
@@ -159,8 +251,8 @@ async function refresh() {
   try {
     list = await sweet.torrents.list();
   } catch (error) {
-    sweet.log('list falhou: ' + error.message, 'warn');
-    mostrarErro('list falhou: ' + error.message);
+    sweet.log(s('listFailed') + ': ' + error.message, 'warn');
+    mostrarErro(s('listFailed') + ': ' + error.message);
     return;
   }
   let down = 0;
@@ -171,13 +263,20 @@ async function refresh() {
   render(list);
 }
 
-sweet.menu.set([{ id: 'destacar', label: 'Destacar no relatório', openPanel: true }]);
-
-// botão na barra da lista (slot 'list-toolbar'), à esquerda da contagem de
-// torrents; clicar abre o painel num popover que desliza abaixo do botão.
-// Registrado antes de qualquer await: um método indisponível no host não pode
-// esconder a entrada do plugin.
-sweet.ui.set([{ slot: 'list-toolbar', id: 'relatorio', icon: 'book', label: 'Relatório da biblioteca' }]);
+/** Rótulos fixos + entradas registradas no chrome do app (re-registráveis no troca de idioma). */
+function renderStatic() {
+  document.documentElement.lang = sweet.locale === 'pt-BR' ? 'pt-BR' : 'en';
+  document.title = s('panelTitle');
+  for (const node of document.querySelectorAll('[data-s]')) node.textContent = s(node.dataset.s);
+  sweet.menu.set([{ id: 'destacar', label: s('menuLabel'), openPanel: true }]);
+  // botão na barra da lista (slot 'list-toolbar'); registrado antes de qualquer
+  // await: um método indisponível no host não pode esconder a entrada do plugin.
+  // panel: o relatório quer o popover do tamanho clássico, encostado pela
+  // direita no botão — assim o X fica logo abaixo do ícone que o abriu.
+  sweet.ui.set([
+    { slot: 'list-toolbar', id: 'relatorio', icon: 'book', label: s('panelTitle'), panel: { w: 440, h: 480, align: 'end' } },
+  ]);
+}
 
 sweet.onAction(function (event) {
   if (event.actionId !== 'destacar' || !event.torrent) return;
@@ -190,5 +289,11 @@ void sweet.storage.get('destaque').then(function (saved) {
   if (typeof saved === 'string') highlight = saved;
 });
 
+sweet.onLocale(function () {
+  renderStatic();
+  void refresh();
+});
+
+renderStatic();
 void refresh();
 setInterval(refresh, 1000);

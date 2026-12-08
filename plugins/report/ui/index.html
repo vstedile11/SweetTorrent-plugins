@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang='pt-BR'>
+<html lang='en'>
 <head>
   <meta charset='utf-8'>
-  <title>Relatório da biblioteca</title>
+  <title>Library Report</title>
   <link rel='stylesheet' href='style.css'>
 </head>
 <body>
   <div class='wrap'>
     <header class='top'>
       <div class='metric'>
-        <div class='m-label down'><i></i>Download</div>
+        <div class='m-label down'><i></i><span data-s='download'></span></div>
         <div class='m-value'><b id='downVal'>0</b><span id='downUnit'>B/s</span></div>
         <div class='m-bar'><i id='downBar'></i></div>
       </div>
       <div class='metric'>
-        <div class='m-label up'><i></i>Upload</div>
+        <div class='m-label up'><i></i><span data-s='upload'></span></div>
         <div class='m-value'><b id='upVal'>0</b><span id='upUnit'>B/s</span></div>
         <div class='m-bar'><i id='upBar' class='up'></i></div>
       </div>
@@ -35,12 +35,12 @@
       <div class='axis'>
         <span>−4 min</span>
         <span id='axisMid'>—</span>
-        <span>agora</span>
+        <span data-s='now'></span>
       </div>
     </section>
 
     <section class='focus'>
-      <div class='f-title'>Em foco</div>
+      <div class='f-title' data-s='focusTitle'></div>
       <div id='focusList'></div>
     </section>
   </div>

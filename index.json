@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "generated": "2026-12-08T02:27:14.845Z",
+  "generated": "2026-12-08T03:14:12.882Z",
   "plugins": [
     {
       "id": "ip-guardian",
       "name": "IP Guardian",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "description": "Select the adapter or tunnel (e.g., Cloudflare WARP) to which the engine should bind, complete with a kill-switch and automation features.",
       "author": "SweetTorrent",
       "permissions": [
@@ -25,7 +25,7 @@
     {
       "id": "report",
       "name": "Library Report",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "description": "Summarizes the library: total torrents, active, stopped, and total disk throughput.",
       "author": "SweetTorrent",
       "permissions": [
