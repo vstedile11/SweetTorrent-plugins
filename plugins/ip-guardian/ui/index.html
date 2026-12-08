@@ -30,7 +30,15 @@
         <span data-s='ifaceSection'></span>
         <button id='refresh' class='link' type='button' data-s='refresh'></button>
       </div>
-      <div id='ifaceGroups' class='ifgroups'></div>
+      <div id='ifdnd' class='ifdnd'>
+        <button id='ifTrigger' class='iftrigger' type='button' role='combobox' aria-haspopup='listbox' aria-expanded='false'>
+          <span class='dot'></span>
+          <span id='ifName' class='t-name'>—</span>
+          <span id='ifIp' class='t-ip'></span>
+          <svg class='chev' viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>
+        </button>
+        <div id='ifMenu' class='ifmenu' role='listbox' hidden></div>
+      </div>
       <p id='ifaceHint' class='hint'></p>
     </section>
 

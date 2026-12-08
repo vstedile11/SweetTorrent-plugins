@@ -25,6 +25,8 @@ const S = {
     evSection: 'Events',
     evEmpty: 'none yet',
     noIfaces: 'no interface with IPv4',
+    ifPlaceholder: 'Select the interface',
+    ifMissing: 'not connected',
     stateOff: 'IP Guardian is off',
     stateOn: 'Protected',
     stateDown: 'Tunnel offline',
@@ -43,6 +45,10 @@ const S = {
     groupWifi: 'Wi-Fi',
     groupWired: 'Wired & adapters',
     groupOther: 'Other',
+    chipTunnel: 'VPN',
+    chipWifi: 'Wi-Fi',
+    chipWired: 'LAN',
+    chipOther: 'other',
   },
   'pt-BR': {
     ifaceSection: 'Interface protegida',
@@ -63,6 +69,8 @@ const S = {
     evSection: 'Eventos',
     evEmpty: 'nenhum ainda',
     noIfaces: 'nenhuma interface com IPv4',
+    ifPlaceholder: 'Escolha a interface',
+    ifMissing: 'não conectada',
     stateOff: 'IP Guardian desligado',
     stateOn: 'Protegido',
     stateDown: 'Túnel fora do ar',
@@ -81,6 +89,10 @@ const S = {
     groupWifi: 'Wi-Fi',
     groupWired: 'Cabo e adaptadores',
     groupOther: 'Outras',
+    chipTunnel: 'VPN',
+    chipWifi: 'Wi-Fi',
+    chipWired: 'LAN',
+    chipOther: 'outra',
   },
 };
 function s(key) {
@@ -93,7 +105,11 @@ const ui = {
   title: $('stateTitle'),
   sub: $('stateSub'),
   power: $('power'),
-  ifaceGroups: $('ifaceGroups'),
+  ifdnd: $('ifdnd'),
+  ifTrigger: $('ifTrigger'),
+  ifMenu: $('ifMenu'),
+  ifName: $('ifName'),
+  ifIp: $('ifIp'),
   ifaceHint: $('ifaceHint'),
   refresh: $('refresh'),
   autoOn: $('autoOn'),
@@ -112,11 +128,11 @@ const RESOURCES = {
 let cfg = null;          // configuração efetiva do mecanismo
 let st = null;           // status (up/ip/pausedCount/events)
 let ifaces = [];         // interfaces de rede disponíveis
-let ifaceKey = '';       // evita remontar as linhas a cada tick
 let rules = { autoOn: false, autoOff: false };
 let busy = false;
 let tickCount = 0;
 let noticeTimer = 0;
+let menuOpen = false;
 
 function flash(text) {
   ui.notice.textContent = text;
@@ -180,17 +196,26 @@ function classify(iface) {
 }
 
 function renderIfaces() {
-  const key = JSON.stringify(ifaces) + '|' + (cfg ? cfg.device : '') + '|' + sweet.locale;
-  if (key === ifaceKey) return;
-  ifaceKey = key;
+  const chosen = ifaces.find((iface) => cfg && iface.name === cfg.device);
+  const has = Boolean(cfg && cfg.device);
+  ui.ifName.textContent = has ? cfg.device : s('ifPlaceholder');
+  ui.ifName.classList.toggle('ph', !has);
+  ui.ifIp.textContent = chosen ? chosen.ip : has ? s('ifMissing') : '';
+  ui.ifIp.classList.toggle('missing', has && !chosen);
+  ui.ifTrigger.classList.toggle('picked', has && Boolean(chosen));
+  if (menuOpen) buildMenu();
+}
 
-  ui.ifaceGroups.replaceChildren();
+/** Menu do dropdown: grupos por tipo, cada linha com nome, tipo e IPv4. */
+function buildMenu() {
+  ui.ifMenu.replaceChildren();
   const visible = ifaces.filter((iface) => classify(iface));
   if (visible.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'empty';
+    empty.style.padding = '6px 8px';
     empty.textContent = s('noIfaces');
-    ui.ifaceGroups.append(empty);
+    ui.ifMenu.append(empty);
     return;
   }
 
@@ -201,36 +226,54 @@ function renderIfaces() {
     groups.get(kind).push(iface);
   }
 
+  const cap = (k) => 'group' + k.charAt(0).toUpperCase() + k.slice(1);
   for (const kind of ['tunnel', 'wifi', 'wired', 'other']) {
     const list = groups.get(kind);
     if (!list || list.length === 0) continue;
-    const wrap = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'g-title';
-    title.textContent = s('group' + kind.charAt(0).toUpperCase() + kind.slice(1));
-    const rows = document.createElement('div');
-    rows.className = 'iflist';
+    title.textContent = s(cap(kind));
+    ui.ifMenu.append(title);
     for (const iface of list) {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'ifrow' + (cfg && cfg.device === iface.name ? ' on' : '');
-      row.setAttribute('role', 'radio');
-      row.setAttribute('aria-checked', String(Boolean(cfg && cfg.device === iface.name)));
-      const dot = document.createElement('span');
-      dot.className = 'dot';
+      const on = Boolean(cfg && cfg.device === iface.name);
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.className = 'ifopt' + (on ? ' on' : '');
+      opt.setAttribute('role', 'option');
+      opt.setAttribute('aria-selected', String(on));
       const name = document.createElement('span');
       name.className = 'name';
       name.textContent = iface.name;
+      const chip = document.createElement('span');
+      chip.className = 'kind';
+      chip.textContent = s('chip' + kind.charAt(0).toUpperCase() + kind.slice(1));
       const ip = document.createElement('span');
       ip.className = 'ip';
       ip.textContent = iface.ip;
-      row.append(dot, name, ip);
-      row.addEventListener('click', () => void apply({ device: iface.name }));
-      rows.append(row);
+      opt.append(name, chip, ip);
+      opt.addEventListener('click', () => {
+        openIfaceMenu(false);
+        void apply({ device: iface.name });
+      });
+      ui.ifMenu.append(opt);
     }
-    wrap.append(title, rows);
-    ui.ifaceGroups.append(wrap);
   }
+}
+
+function openIfaceMenu(open) {
+  menuOpen = open;
+  ui.ifMenu.hidden = !open;
+  ui.ifdnd.classList.toggle('is-open', open);
+  ui.ifTrigger.setAttribute('aria-expanded', String(open));
+  if (!open) {
+    ui.ifMenu.classList.remove('up');
+    return;
+  }
+  buildMenu();
+  // vira para cima se o menu não couber na área visível do scroll
+  const area = document.querySelector('.main').getBoundingClientRect();
+  const m = ui.ifMenu.getBoundingClientRect();
+  if (m.bottom > area.bottom - 8 && area.top < m.top - m.height) ui.ifMenu.classList.add('up');
 }
 
 function renderEvents() {
@@ -307,7 +350,6 @@ async function apply(patch) {
     const current = await sweet.guardian.get();
     cfg = await sweet.guardian.set(Object.assign({}, current, patch));
     st = await sweet.guardian.status();
-    if (!cfg.enabled) ifaceKey = '';
     render();
   } catch (error) {
     flash(error.message);
@@ -372,12 +414,19 @@ ui.power.addEventListener('click', () => {
   if (cfg) void apply({ enabled: !cfg.enabled });
 });
 
+ui.ifTrigger.addEventListener('click', () => openIfaceMenu(!menuOpen));
+document.addEventListener('pointerdown', (e) => {
+  if (menuOpen && !ui.ifdnd.contains(e.target)) openIfaceMenu(false);
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && menuOpen) openIfaceMenu(false);
+});
+
 ui.refresh.addEventListener('click', () => {
   void sweet.guardian
     .interfaces()
     .then((next) => {
       ifaces = next;
-      ifaceKey = '';
       render();
     })
     .catch((error) => flash(error.message));
@@ -407,7 +456,6 @@ sweet.menu.set([{ id: 'abrir', label: 'IP Guardian', openPanel: true }]);
 
 // idioma do app: troca tudo sem recarregar o iframe
 sweet.onLocale(() => {
-  ifaceKey = '';
   renderStatic();
   render();
 });

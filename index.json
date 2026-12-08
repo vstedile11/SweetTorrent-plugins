@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "generated": "2026-12-08T01:58:34.706Z",
+  "generated": "2026-12-08T02:11:41.873Z",
   "plugins": [
     {
       "id": "ip-guardian",
       "name": "IP Guardian",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "description": "Select the adapter or tunnel (e.g., Cloudflare WARP) to which the engine should bind, complete with a kill-switch and automation features.",
       "author": "SweetTorrent",
       "permissions": [

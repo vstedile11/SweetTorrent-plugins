@@ -164,75 +164,144 @@ section {
   text-decoration: underline;
 }
 
-/* interfaces agrupadas por tipo — linha por linha, como as listas do app */
-.ifgroups {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* seletor de interface: dropdown customizado (o painel é estreito demais para
+   a lista inteira; dentro do menu cabem nome, tipo e IPv4 lado a lado) */
+.ifdnd {
+  position: relative;
 }
-.g-title {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--faint);
-  padding: 0 2px 3px;
-}
-.iflist {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ifrow {
+.iftrigger {
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
-  text-align: left;
-  padding: 6px 9px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11.5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
   cursor: pointer;
-  transition: background .12s, border-color .12s, color .12s;
+  transition: border-color .15s;
 }
-.ifrow:hover {
-  background: var(--panel-3);
-  color: #fff;
+.iftrigger:hover {
+  border-color: rgba(255, 255, 255, .16);
 }
-.ifrow .dot {
+.ifdnd.is-open .iftrigger {
+  border-color: rgba(167, 139, 250, .55);
+}
+.iftrigger .dot {
   flex: none;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, .22);
-  transition: border-color .12s;
 }
-.ifrow .name {
+.iftrigger.picked .dot {
+  border-color: var(--accent);
+  background: radial-gradient(circle at center, var(--accent) 0 3px, transparent 3.5px);
+}
+.iftrigger .t-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ifrow .ip {
+.iftrigger .t-name.ph {
+  color: var(--faint);
+}
+.iftrigger .t-ip {
+  margin-left: auto;
+  flex: none;
+  font-size: 10.5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.iftrigger .t-ip.missing {
+  color: #fbbf7d;
+}
+.iftrigger .chev {
+  flex: none;
+  color: var(--faint);
+  transition: transform .15s;
+}
+.ifdnd.is-open .chev {
+  transform: rotate(180deg);
+}
+.ifmenu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 5;
+  max-height: 238px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .55);
+}
+.ifmenu.up {
+  top: auto;
+  bottom: calc(100% + 5px);
+}
+.g-title {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 7px 8px 3px;
+}
+.ifopt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.ifopt:hover {
+  background: var(--panel-3);
+  color: #fff;
+}
+.ifopt .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ifopt .kind {
+  flex: none;
+  font-size: 9px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.ifopt .ip {
   margin-left: auto;
   flex: none;
   font-size: 10px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-.ifrow.on {
-  background: rgba(167, 139, 250, .09);
-  border-color: rgba(167, 139, 250, .35);
+.ifopt.on {
+  background: rgba(167, 139, 250, .1);
   color: #fff;
 }
-.ifrow.on .dot {
-  border-color: var(--accent);
-  background: radial-gradient(circle at center, var(--accent) 0 3px, transparent 3.5px);
+.ifopt.on .ip {
+  color: #c9b8fd;
 }
-.ifrow.on .ip {
+.ifopt.on .kind {
+  border-color: rgba(167, 139, 250, .4);
   color: #c9b8fd;
 }
 
