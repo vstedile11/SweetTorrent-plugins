@@ -5,7 +5,7 @@
     {
       "id": "ip-guardian",
       "name": "IP Guardian",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "description": "Select the adapter or tunnel (e.g., Cloudflare WARP) to which the engine should bind, complete with a kill-switch and automation features.",
       "author": "SweetTorrent",
       "permissions": [
